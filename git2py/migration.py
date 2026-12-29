@@ -5,9 +5,8 @@ import os
 import re
 import subprocess
 import tempfile
-import shutil
 from gitlab import Gitlab
-from github import Github, GithubException
+from github import Github, UnknownObjectException
 
 GITHUB_BASE_URL = "https://github.com"
 GITHUB_API_BASE_URL = "https://api.github.com"
@@ -38,10 +37,9 @@ def cd(path):
 
 def work_under_tmp_dir(func):
     def wrapper(*args, **kwargs):
-        tmp_dir = tempfile.mkdtemp()
-        with cd(tmp_dir):
+        # it also removes the read-only files of a git repository, on Windows too
+        with tempfile.TemporaryDirectory() as tmp_dir, cd(tmp_dir):
             func(*args, **kwargs)
-        shutil.rmtree(tmp_dir)
 
     return wrapper
 
@@ -52,8 +50,18 @@ def mirror_repo(gitlab_project, github_repo):
     github_url = github_repo.clone_url
     print(f"Mirroring repo from {gitlab_url} to {github_url} ...")
     git("clone", "--mirror", gitlab_url, ".")
-    git("push", "--no-verify", "--mirror", github_url)
+    # Unlike "--mirror", no commit there is lost: nothing is forced or deleted, and one ref
+    # that is refused refuses all (but for those that a server hides from any push)
+    git("push", "--no-verify", "--atomic", github_url, "refs/*:refs/*")
     print(f"Repo {github_url} has been mirrored successfully!")
+
+
+def is_empty_github_repo(github_repo):
+    """True if Github lists no branch and no tag. An answer that is an error is raised."""
+    for refs in (github_repo.get_branches(), github_repo.get_tags()):
+        for _ in refs:
+            return False
+    return True
 
 
 def migrate_project(gitlab_project, github_repo_name, migrate_wikis):
@@ -159,17 +167,16 @@ class Migration:
     def _migrate_repo(self, gitlab_project, github_repo_name):
         try:
             github_repo = self._github_org.get_repo(github_repo_name)
-        except GithubException as e:
+        except UnknownObjectException:
             print(f"Creating repo {github_repo_name} on Github ...")
             github_repo = self._github_org.create_repo(
                 name=github_repo_name,
                 description=gitlab_project.description,
                 private=True,
             )
-        try:
-            github_repo.get_contents("/")
-        except GithubException as e:
-            if not gitlab_project.empty_repo:
-                mirror_repo(gitlab_project, github_repo)
+        if not is_empty_github_repo(github_repo):
+            print(f"Repo {github_repo_name} has content on Github: not mirrored")
+        elif not gitlab_project.empty_repo:
+            mirror_repo(gitlab_project, github_repo)
 
     __call__ = migrate
