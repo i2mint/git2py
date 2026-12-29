@@ -50,7 +50,8 @@ def mirror_repo(gitlab_project, github_repo):
     github_url = github_repo.clone_url
     print(f"Mirroring repo from {gitlab_url} to {github_url} ...")
     git("clone", "--mirror", gitlab_url, ".")
-    # All refs or none, and nothing there is overwritten or deleted, as "--mirror" would
+    # Unlike "--mirror", no commit there is lost: nothing is forced or deleted, and one ref
+    # that is refused refuses all (but for those that a server hides from any push)
     git("push", "--no-verify", "--atomic", github_url, "refs/*:refs/*")
     print(f"Repo {github_url} has been mirrored successfully!")
 

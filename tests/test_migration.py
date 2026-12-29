@@ -180,13 +180,17 @@ def test_what_the_target_has_by_then_is_kept(source_and_target, ref):
 
 
 @pytest.mark.skipif(sys.platform == "win32", reason="the refusal is a shell script")
-def test_a_push_that_is_partly_refused_leaves_the_target_empty(source_and_target):
+def test_a_push_that_is_partly_refused_leaves_the_target_empty(
+    source_and_target, tmp_path, monkeypatch
+):
     """or the next run would take it for a repository that is done"""
     source, target = source_and_target
     hook = target / "hooks" / "update"
     hook.parent.mkdir(exist_ok=True)
     hook.write_text('#!/bin/sh\ntest "$1" != refs/heads/main\n')
     hook.chmod(0o755)
+    (tmp_path / "temp").mkdir()
+    monkeypatch.setattr("tempfile.tempdir", str(tmp_path / "temp"))
     with pytest.raises(subprocess.CalledProcessError):
         _mirror(source, target)
-    assert _refs(target) == {}
+    assert _refs(target) == {} and list((tmp_path / "temp").iterdir()) == []
