@@ -155,9 +155,12 @@ def _mirror(source, target):
     )
 
 
-def test_every_ref_is_mirrored(source_and_target):
+def test_every_ref_is_mirrored(source_and_target, tmp_path, monkeypatch):
     source, target = source_and_target
+    (tmp_path / "temp").mkdir()
+    monkeypatch.setattr("tempfile.tempdir", str(tmp_path / "temp"))
     _mirror(source, target)
+    assert list((tmp_path / "temp").iterdir()) == []
     assert _refs(target) == _refs(source) and len(_refs(target)) == 3
 
 

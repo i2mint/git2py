@@ -5,7 +5,6 @@ import os
 import re
 import subprocess
 import tempfile
-import shutil
 from gitlab import Gitlab
 from github import Github, UnknownObjectException
 
@@ -38,10 +37,9 @@ def cd(path):
 
 def work_under_tmp_dir(func):
     def wrapper(*args, **kwargs):
-        tmp_dir = tempfile.mkdtemp()
-        with cd(tmp_dir):
+        # it also removes the read-only files of a git repository, on Windows too
+        with tempfile.TemporaryDirectory() as tmp_dir, cd(tmp_dir):
             func(*args, **kwargs)
-        shutil.rmtree(tmp_dir)
 
     return wrapper
 
