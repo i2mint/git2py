@@ -1,5 +1,7 @@
 """A repository is mirrored only into a Github repository that is empty (no network needed)"""
 
+import subprocess
+import sys
 from types import SimpleNamespace
 
 import pytest
@@ -11,7 +13,7 @@ from github import (
 )
 
 from git2py import migration
-from git2py.migration import Migration
+from git2py.migration import Migration, mirror_repo
 
 FAILURES = [
     RateLimitExceededException(403, {"message": "API rate limit exceeded"}, {}),
@@ -30,7 +32,7 @@ def _give(answer):
     return iter(answer)
 
 
-def _github_repo(branches=(), tags=()):
+def _github_repo(branches=(), tags=(), name="repo"):
     def get_contents(path):
         # what Github says of a repository whose default branch has no commit
         _give(branches), _give(tags)
@@ -38,7 +40,7 @@ def _github_repo(branches=(), tags=()):
             raise NO_CONTENTS
 
     return SimpleNamespace(
-        name="repo",
+        name=name,
         get_branches=lambda: _give(branches),
         get_tags=lambda: _give(tags),
         get_contents=get_contents,
@@ -55,6 +57,7 @@ class _Org:
         return self.found
 
     def create_repo(self, name, **options):
+        assert options["private"]
         self.created.append(name)
         return _github_repo()
 
@@ -73,6 +76,7 @@ def migrate(monkeypatch):
         project = SimpleNamespace(description="", empty_repo=empty_repo)
         try:
             m._migrate_repo(project, "repo")
+            assert all(source is project for source, _ in mirrored)
         finally:
             migrate.mirrored, migrate.created = len(mirrored), m._github_org.created
         return len(mirrored)
@@ -114,3 +118,72 @@ def test_a_failure_is_not_a_missing_repository(migrate, failure):
     with pytest.raises(type(failure)):
         migrate(failure)
     assert migrate.mirrored == 0 and migrate.created == []
+
+
+# -- the push itself, between local repositories
+
+
+def _git(path, *args):
+    identity = ["-c", "user.name=a", "-c", "user.email=a@example.invalid"]
+    done = subprocess.run(
+        ["git", "-C", str(path), *identity, *args], capture_output=True, text=True
+    )
+    assert done.returncode == 0, done.stderr
+    return done.stdout
+
+
+def _refs(path):
+    listed = _git(path, "for-each-ref", "--format=%(refname) %(objectname)")
+    return dict(line.split() for line in listed.splitlines())
+
+
+@pytest.fixture
+def source_and_target(tmp_path):
+    source, target = tmp_path / "source", tmp_path / "target"
+    subprocess.run(["git", "init", "-q", "-b", "main", str(source)], check=True)
+    _git(source, "commit", "-q", "--allow-empty", "-m", "first")
+    _git(source, "branch", "dev")
+    _git(source, "tag", "v1")
+    subprocess.run(["git", "init", "-q", "--bare", str(target)], check=True)
+    return source, target
+
+
+def _mirror(source, target):
+    mirror_repo(
+        SimpleNamespace(http_url_to_repo=str(source)),
+        SimpleNamespace(clone_url=str(target)),
+    )
+
+
+def test_every_ref_is_mirrored(source_and_target):
+    source, target = source_and_target
+    _mirror(source, target)
+    assert _refs(target) == _refs(source) and len(_refs(target)) == 3
+
+
+@pytest.mark.parametrize("ref", ["refs/heads/main", "refs/heads/work", "refs/notes/n"])
+def test_what_the_target_has_by_then_is_kept(source_and_target, ref):
+    source, target = source_and_target
+    tree = _git(target, "hash-object", "-t", "tree", "-w", "/dev/null").strip()
+    commit = _git(target, "commit-tree", tree, "-m", "theirs").strip()
+    _git(target, "update-ref", ref, commit)
+    if ref == "refs/heads/main":
+        with pytest.raises(subprocess.CalledProcessError):
+            _mirror(source, target)
+        assert _refs(target) == {ref: commit}
+    else:
+        _mirror(source, target)
+        assert _refs(target) == {**_refs(source), ref: commit}
+
+
+@pytest.mark.skipif(sys.platform == "win32", reason="the refusal is a shell script")
+def test_a_push_that_is_partly_refused_leaves_the_target_empty(source_and_target):
+    """or the next run would take it for a repository that is done"""
+    source, target = source_and_target
+    hook = target / "hooks" / "update"
+    hook.parent.mkdir(exist_ok=True)
+    hook.write_text('#!/bin/sh\ntest "$1" != refs/heads/main\n')
+    hook.chmod(0o755)
+    with pytest.raises(subprocess.CalledProcessError):
+        _mirror(source, target)
+    assert _refs(target) == {}
