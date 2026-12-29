@@ -5,7 +5,7 @@ orphan: true
 
 # About this build
 
-This documentation was built on **2026-11-22 17:01 UTC** from commit <a href="https://github.com/i2mint/git2py/commit/6521c0bae2e0ede31e9edda8df7f9f8a9b3169f6"><code>6521c0b</code></a> on branch <code>master</code>, for **git2py 0.0.8** (from <code>pyproject.toml</code>).
+This documentation was built on **2026-12-29 19:12 UTC** from commit <a href="https://github.com/i2mint/git2py/commit/a28ef1b1c3c4f3cd466efaf0e36f63ed9965c277"><code>a28ef1b</code></a> on branch <code>master</code>, for **git2py 0.0.9** (from <code>pyproject.toml</code>).
 
 :::{note}
 Nothing suggests a mismatch: the tree was clean at the commit above, and the documented version is the one on PyPI.
@@ -15,9 +15,9 @@ Nothing suggests a mismatch: the tree was clean at the commit above, and the doc
 
 | | |
 |---|---|
-| Commit | <a href="https://github.com/i2mint/git2py/commit/6521c0bae2e0ede31e9edda8df7f9f8a9b3169f6"><code>6521c0bae2e0ede31e9edda8df7f9f8a9b3169f6</code></a> |
+| Commit | <a href="https://github.com/i2mint/git2py/commit/a28ef1b1c3c4f3cd466efaf0e36f63ed9965c277"><code>a28ef1b1c3c4f3cd466efaf0e36f63ed9965c277</code></a> |
 | Branch | <code>master</code> |
-| Tags at this commit | none |
+| Tags at this commit | <code>0.0.9</code> |
 | Working tree | clean |
 | Remote | <code>https://github.com/i2mint/git2py</code> |
 
@@ -26,15 +26,15 @@ Nothing suggests a mismatch: the tree was clean at the commit above, and the doc
 | | |
 |---|---|
 | Repository | <code>i2mint/git2py</code> |
-| Run | <a href="https://github.com/i2mint/git2py/actions/runs/45046967533">45046967533</a> |
+| Run | <a href="https://github.com/i2mint/git2py/actions/runs/52593483689">52593483689</a> |
 | Ref | <code>refs/heads/master</code> |
-| Event commit | <code>6521c0bae2e0ede31e9edda8df7f9f8a9b3169f6</code> (in the history of the built commit) |
+| Event commit | <code>544e168462d8e8332ed02a3891b81ad542697cff</code> (in the history of the built commit) |
 
 ## Tools
 
 | | |
 |---|---|
-| epythet | 0.2.23 |
+| epythet | 0.2.36 |
 | Sphinx | 9.1.1 |
 | docutils | 0.22.4 |
 | Python | 3.12.16 |
@@ -53,14 +53,14 @@ Nothing suggests a mismatch: the tree was clean at the commit above, and the doc
 
 ## Package on PyPI
 
-Latest release: <a href="https://pypi.org/project/git2py/0.0.8/">0.0.8</a>, the same as the documented version.
+Latest release: <a href="https://pypi.org/project/git2py/0.0.9/">0.0.9</a>, the same as the documented version.
 
 ## Reproduce
 
 ```bash
 git clone https://github.com/i2mint/git2py && cd git2py
-git checkout 6521c0bae2e0ede31e9edda8df7f9f8a9b3169f6
-pip install "epythet==0.2.23"
+git checkout a28ef1b1c3c4f3cd466efaf0e36f63ed9965c277
+pip install "epythet==0.2.36"
 epythet quickstart . --ignore tests/ scrap/ examples/
 ```
 

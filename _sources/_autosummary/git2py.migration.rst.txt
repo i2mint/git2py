@@ -11,6 +11,7 @@ git2py.migration
       cd
       create_issues_from_wikis
       git
+      is_empty_github_repo
       migrate_project
       mirror_repo
       npm

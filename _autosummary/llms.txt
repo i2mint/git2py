@@ -2,7 +2,6 @@
 
 > Mapping git operation to a dict-like Data Object Layer
 
-
 ## Pages in this subsection
 
 - [git2py](git2py.html.md): The intent of this package was to provide a simple, high-level interface to git.
